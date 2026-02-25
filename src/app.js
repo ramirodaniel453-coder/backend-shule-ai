@@ -86,19 +86,41 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 
-// Session
+// Session configuration with better error handling
+const session = require('express-session');
+const pgSession = require('connect-pg-simple')(session);
+const { sequelize } = require('./config/database');
+
+// Session store with PostgreSQL
+let sessionStore;
+
+try {
+  // Get the underlying pg pool from Sequelize
+  const pgPool = sequelize.connectionManager.pool;
+  
+  sessionStore = new pgSession({
+    pool: pgPool,                // Use existing connection pool
+    tableName: 'sessions',        // Table for sessions
+    createTableIfMissing: true,   // Auto-create table
+    pruneSessionInterval: 60      // Clean up expired sessions every 60 seconds
+  });
+  
+  console.log('✅ PostgreSQL session store configured');
+} catch (error) {
+  console.error('❌ Session store error:', error.message);
+  // Fallback to memory store
+  sessionStore = new session.MemoryStore();
+}
+
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'session-secret',
+  store: sessionStore,
+  secret: process.env.SESSION_SECRET || 'session-secret-fallback',
   resave: false,
   saveUninitialized: false,
-  store: MongoStore.create({
-    mongoUrl: process.env.MONGODB_URI,
-    collectionName: 'sessions'
-  }),
   cookie: {
     secure: process.env.NODE_ENV === 'production',
     httpOnly: true,
-    maxAge: 7 * 24 * 60 * 60 * 1000
+    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
   }
 }));
 

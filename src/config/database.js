@@ -1,34 +1,52 @@
-const mongoose = require('mongoose');
+const { Sequelize } = require('sequelize');
+
+let sequelize;
+
+try {
+  // Render automatically sets DATABASE_URL for PostgreSQL
+  const databaseUrl = process.env.DATABASE_URL || process.env.MONGODB_URI;
+  
+  if (!databaseUrl) {
+    throw new Error('No database URL provided. Set DATABASE_URL or MONGODB_URI');
+  }
+
+  sequelize = new Sequelize(databaseUrl, {
+    dialect: 'postgres',
+    dialectOptions: {
+      ssl: {
+        require: true,
+        rejectUnauthorized: false // Important for Render
+      }
+    },
+    logging: process.env.NODE_ENV === 'development' ? console.log : false,
+    pool: {
+      max: 5,
+      min: 0,
+      acquire: 30000,
+      idle: 10000
+    }
+  });
+
+  console.log('✅ PostgreSQL configured');
+} catch (error) {
+  console.error('❌ PostgreSQL configuration error:', error);
+  process.exit(1);
+}
 
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    await sequelize.authenticate();
+    console.log('✅ PostgreSQL Connected successfully');
     
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
-    
-    // Handle connection events
-    mongoose.connection.on('error', (err) => {
-      console.error('❌ MongoDB connection error:', err);
-    });
-    
-    mongoose.connection.on('disconnected', () => {
-      console.log('⚠️ MongoDB disconnected');
-    });
-    
-    // Graceful shutdown
-    process.on('SIGINT', async () => {
-      await mongoose.connection.close();
-      console.log('MongoDB connection closed through app termination');
-      process.exit(0);
-    });
-    
+    // Sync models (in development)
+    if (process.env.NODE_ENV === 'development') {
+      await sequelize.sync({ alter: true });
+      console.log('✅ Database synced');
+    }
   } catch (error) {
-    console.error('❌ Database connection failed:', error);
+    console.error('❌ Unable to connect to database:', error);
     process.exit(1);
   }
 };
 
-module.exports = connectDB;
+module.exports = { sequelize, connectDB };
