@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcryptjs');  // ← Make sure it's bcryptjs, not bcrypt
 
 const userSchema = new mongoose.Schema({
   name: {
@@ -52,6 +52,7 @@ const userSchema = new mongoose.Schema({
   timestamps: true
 });
 
+// Hash password before saving
 userSchema.pre('save', async function(next) {
   if (!this.isModified('password')) return next();
   
@@ -64,10 +65,12 @@ userSchema.pre('save', async function(next) {
   }
 });
 
+// Compare password method
 userSchema.methods.comparePassword = async function(candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.password);
 };
 
+// Generate JWT token
 userSchema.methods.generateAuthToken = function() {
   const jwt = require('jsonwebtoken');
   return jwt.sign(
@@ -77,6 +80,7 @@ userSchema.methods.generateAuthToken = function() {
   );
 };
 
+// Get public profile
 userSchema.methods.getPublicProfile = function() {
   return {
     id: this._id,

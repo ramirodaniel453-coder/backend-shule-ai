@@ -28,6 +28,8 @@ const dutyRoutes = require('./routes/dutyRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const publicRoutes = require('./routes/publicRoutes');
+const superAdminRoutes = require('./routes/superAdminRoutes');
+const timeSyncRoutes = require('./routes/timeSyncRoutes');
 
 // Import database connection
 const connectDB = require('./config/database');
@@ -119,6 +121,8 @@ app.use('/api/duty', dutyRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/public', publicRoutes);
+app.use('/api/super-admin', superAdminRoutes);
+app.use('/api/time', timeSyncRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
